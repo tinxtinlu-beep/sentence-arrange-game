@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentence Bomb Game</title>
+<style>
+body { margin:0; font-family: Arial; overflow:hidden; }
+.container { display:flex; height:100vh; }
+.team { width:50%; padding:10px; box-sizing:border-box; }
+.orange { background:#ffb347; }
+.green { background:#90ee90; }
+.sentence { min-height:60px; border:2px dashed #333; margin:10px 0; padding:10px; }
+.words { display:flex; overflow-x:auto; gap:10px; padding:10px; }
+.word { padding:10px 15px; background:#fff; border-radius:10px; cursor:grab; user-select:none; }
+.center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+#timer { font-size:40px; font-weight:bold; }
+.shake { animation:shake 0.2s infinite; }
+@keyframes shake {
+0%{transform:translate(-50%,-50%) translateX(0);} 
+25%{transform:translate(-50%,-50%) translateX(-5px);} 
+50%{transform:translate(-50%,-50%) translateX(5px);} 
+75%{transform:translate(-50%,-50%) translateX(-5px);} 
+100%{transform:translate(-50%,-50%) translateX(5px);} }
+.score { font-size:20px; }
+</style>
+</head>
+<body>
+<div class="container">
+<div class="team orange" id="team1">
+<h2>Grade 5</h2>
+<div class="sentence" id="drop1"></div>
+<div class="words" id="words1"></div>
+<div class="score" id="score1">Score: 0</div>
+</div>
+<div class="team green" id="team2">
+<h2>Grade 6</h2>
+<div class="sentence" id="drop2"></div>
+<div class="words" id="words2"></div>
+<div class="score" id="score2">Score: 0</div>
+</div>
+</div>
+
+<div class="center" id="centerBox">
+<div id="timer">60</div>
+</div>
+
+<audio id="tick" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+<audio id="alarm" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
+
+<script>
+const sentences = [
+"What would you like to do when you grow up.",
+"What time are you going to come back home?",
+"I lent her my sweater, but I want to take it back.",
+"Here is the cake that you asked me to buy for you.",
+"This is the girl who I was telling about you.",
+"Rumours can make people feel terrible.",
+"You have to get on the train now.",
+"The dog is very dirty, it needs washing.",
+"This is my new computer, which I bought yesterday.",
+"I do not need anything from you.",
+"I did not use to enjoy going to school.",
+"The woman who I said hello to is my teacher.",
+"She needs someone to help her.",
+"The scientist is working on a new type of medicine.",
+"There are only about 100 of these animals in the world so they are rare.",
+"I think Brian will be late.",
+"She used to talk to her grandfather every day.",
+"If you practiced every day you would make a big improvement."
+];
+
+let score1=0, score2=0;
+let current=0;
+let time=60;
+let timerInterval;
+
+function shuffle(arr){ return arr.sort(()=>Math.random()-0.5); }
+
+function loadRound(){
+const s1 = sentences[current%sentences.length];
+const s2 = sentences[(current+1)%sentences.length];
+setupSide(s1,'words1','drop1');
+setupSide(s2,'words2','drop2');
+startTimer();
+}
+
+function setupSide(sentence, wordsDiv, dropDiv){
+const words = shuffle(sentence.replace(/[.,?]/g,'').split(' '));
+document.getElementById(wordsDiv).innerHTML='';
+document.getElementById(dropDiv).innerHTML='';
+words.forEach(w=>{
+const el=document.createElement('div');
+el.className='word';
+el.textContent=w;
+el.draggable=true;
+el.ontouchstart=dragStart;
+el.ondragstart=dragStart;
+document.getElementById(wordsDiv).appendChild(el);
+});
+
+document.getElementById(dropDiv).ondragover=e=>e.preventDefault();
+document.getElementById(dropDiv).ondrop=e=>drop(e, sentence, dropDiv);
+}
+
+let dragged;
+function dragStart(e){ dragged=e.target; }
+
+function drop(e, sentence, dropDiv){
+const dropZone=document.getElementById(dropDiv);
+dropZone.appendChild(dragged);
+checkAnswer(sentence, dropDiv);
+}
+
+function checkAnswer(sentence, dropDiv){
+const user=[...document.getElementById(dropDiv).children].map(el=>el.textContent).join(' ');
+if(sentence.startsWith(user)){
+if(user===sentence.replace(/[.,?]/g,'')){
+if(dropDiv==='drop1'){ score1+=10; }
+else{ score2+=10; }
+updateScore();
+nextRound();
+}
+} else {
+time-=2;
+}
+}
+
+function updateScore(){
+document.getElementById('score1').textContent='Score: '+score1;
+document.getElementById('score2').textContent='Score: '+score2;
+}
+
+function startTimer(){
+clearInterval(timerInterval);
+time=60;
+timerInterval=setInterval(()=>{
+time--;
+document.getElementById('timer').textContent=time;
+
+if(time<=10){
+document.getElementById('centerBox').classList.add('shake');
+document.getElementById('tick').play();
+}
+if(time<=0){
+document.getElementById('alarm').play();
+nextRound();
+}
+},1000);
+}
+
+function nextRound(){
+clearInterval(timerInterval);
+document.getElementById('centerBox').classList.remove('shake');
+alert(`Round Over!\nGrade 5: ${score1}\nGrade 6: ${score2}`);
+current+=2;
+loadRound();
+}
+
+loadRound();
+</script>
+</body>
+</html>
